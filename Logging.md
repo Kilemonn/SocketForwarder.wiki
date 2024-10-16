@@ -2,8 +2,10 @@ By default the application only outputs logs to stdout.
 The underlying logging library is `log4cxx`, so if you want logs to be saved to a log file you will need to provide a `log4cxx.properties` file.
 
 Because the application already has the console appender configured, you only need to configure your required file appenders here.
-An example is here (change the root log level and file log level as required):
 
+Please refer to the [log4cxx](https://logging.apache.org/log4cxx/latest_stable/) official docs for more configuration options and information.
+
+An example is here (change the root log level and file log level as required):
 ```
 # Root log level + adding file appender
 log4j.rootLogger=INFO,file
