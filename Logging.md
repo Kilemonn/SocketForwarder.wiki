@@ -5,7 +5,7 @@ Because the application already has the console appender configured, you only ne
 
 Please refer to the [log4cxx](https://logging.apache.org/log4cxx/latest_stable/) official docs for more configuration options and information.
 
-An example is here (change the root log level and file log level as required):
+An example is here of `log.properties` (change the root log level and file log level as required):
 ```
 # Root log level + adding file appender
 log4j.rootLogger=INFO,file
@@ -20,9 +20,9 @@ log4j.appender.file.layout.ConversionPattern=%d{yyyy-MM-dd HH:mm:ss} [%-5p] %m%n
 log4j.appender.file.threshold=INFO
 ```
 
-This then needs to be added into the container at the following directory: `/socket-forwarder` and the appropriate environment variable outlining the properties file needs to be defined.
+This then needs to be added into the container at the following directory: `/socket-forwarder` and the appropriate environment variable outlining this property file's path needs to be defined in `log4j.configuration` environment property.
 
-An example docker file is as follows:
+An example Dockerfile is as follows:
 
 ```dockerfile
 FROM kilemon/socket-forwarder:latest

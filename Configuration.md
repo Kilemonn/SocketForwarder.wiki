@@ -2,80 +2,118 @@ The environment variables that are available to the `SocketForwarder` are as bel
 
 ---
 
-## socketforwarder.tcp.port
+# Global Application Properties
 
-*If not provided the TCP forwarder will not run.*
+## socketforwarder.ip_version
 
-This is the port that the TCP forwarder will listen on for new connections to join a forwarder group.
+*If not provided the value ANY is used, which means the application will bind to either IPV4 or IPV6 depending on which is returned first in the address resolution result.*
 
----
-
-## socketforwarder.udp.port
-
-*If not provided the UDP forwarder will not run.*
-
-This is the port that the UDP forwarder will listen on for all messages.
-
----
-
-## socketforwarder.new_client_prefix
-
-*If not provided this will default to **"SOCKETFORWARDER-NEW:"**.*
-
-For TCP:
-- When a client connects to the TCP listening port, its first message should begin with this prefix following by an identifier string that is unique to the group that they wish to forward to and receive from.
-
-E.g.
-> `SOCKETFORWARDER-NEW:my-group-ID-1234567890`
-
-For UDP:
-- When a client wishes to be added to the UDP forwarding group (there is only a single UDP group since we cannot categorise connections and determine who sent what using UDP. For multiple UDP forwarder groups you would need to run multiple instances of this application). The message sent must begin with this prefix then followed by the `port number` that they will be listening to responses from. This allows the forwarder to store this provided port and the incoming address to forward future data from the UDP group to this connection.
-- Any message sent to the UDP forwarder listening port that does not begin with this prefix will be assumed that it is a message to be forwarded to all known peers.
-
-E.g.
-> `SOCKETFORWARDER-NEW:44567`
-
----
-
-## socketforwarder.max_read_in_size
-
-*If not provided this will default to **10240**.*
-
-This will be the maximum read size for all TCP and UDP socket read operations.
+This is used to configure the IP version that the host address is bound to. This is used as a hint to also select the value for `socketforwarder.host_address` if IPV4 is provided then `0.0.0.0` will be used by default as the `socketforwarder.host_address`, if IPV6 is provided then `::` is used by default as the `socketforwarder.host_address`.
 
 ---
 
 ## socketforwarder.host_address
 
-*If not provided the value "0.0.0.0" is used.*
+*If not provided the value will depend on `socketforwarder.ip_version` but otherwise by default "0.0.0.0" is used.*
 
-This will be the address that the application binds to for both TCP and UDP.
-
----
-
-## socketforwarder.tcp.preconfig_addresses
-
-*If not provided no addresses will be preconfigured into any TCP groups.*
-
-This property allows you to pre-register specific addresses under specific TCP groups during startup. This property acts as a whitelist for incoming TCP connections, any address in this list does not need to explicitly subscribe to the forwarder. Upon accepting the TCP connection request the forwarder will automatically place this socket into the correct group that was initially configured and forward appropriate messages to this connection.
-
-If there are any interruptions to the socket connection, the client can attempt to re-connect and the forwarder will maintain this preconfigured list for its lifetime and always automatically accept and emplace socket connections coming from the provided addresses into the correct group.
-
-The format for this property is as follows, firstly specifying the group ID, the address and port then commas after each entry. E.g. `"group1:localhost:12345,group1:localhost:34211,group2:localhost:45321"`
-
-For clarity, using the configuration above, any incoming TCP connection from "localhost:45321" will be accepted and placed immediately into the "group2" group. The client does not need to send any initial message to verify itself.
+This will be the address that the application listening TCP and UDP sockets binds to. Its default value changes based on `socketforwarder.ip_version` but can be overridden directly with this property.
 
 ---
 
-## socketforwarder.udp.preconfig_addresses
+# Global TCP Properties
 
-*If not provided no addresses will be preconfigured into the UDP group.*
+## socketforwarder.tcp.max_read_in_size
 
-This property allows you to pre-register specific addresses under the UDP group. Meaning that the UDP clients do not need to register or subscribe to the forwarder, the forwarder will automatically add these address (if resolved successfully) and begin forwarding messages to theses addresses immediately.
+*If not provided this will default to **10240**.*
 
-Since the UDP forwarder cannot detect disconnections through UDP, any address added will continue to have all messages forwarded to it until the forwarder is stopped.
-
-The format for this is a comma separated list of "hostname:port".
-E.g. `"localhost:65432,localhost:44321"`
+This will be the maximum read size for all TCP socket read operations.
 
 ---
+
+# Global UDP Properties
+
+## socketforwarder.udp.max_read_in_size
+
+*If not provided this will default to **10240**.*
+
+This will be the maximum read size for all UDP socket read operations.
+
+---
+
+# TCP and UDP Group Configuration
+
+Group names are configured dynamically by the configured variable names. The structure of the group configuration much match the below pattern and only specific sub properties are available in each group. Any additional properties configured will be ignored.
+
+The TCP group configuration pattern is:
+- `socketforwarder.tcp.group.{group-name}`
+
+The UDP group configuration pattern is:
+- `socketforwarder.tcp.group.{group-name}`
+
+# TCP and UDP Group Sub Properties
+
+Within each TCP and UDP group the following properties are available:
+
+## {tcp-or-udp-group-pattern}.sender.port
+
+*This property must be set if you wish the group to be configured and available.*
+
+This sets the port number used to connect to and send messages to a group as a sender.
+
+Examples:
+- `socketforwarder.tcp.group.my-tcp-group-1.sender.port=55555`
+- `socketforwarder.udp.group.my-udp-group-1.sender.port=44444`
+
+---
+
+## {tcp-or-udp-group-pattern}.receiver.port
+
+*This property must be set if you wish the group to be configured and available.*
+
+This sets the port number used to connect to and receive messages from the group as a receiver socket.
+
+Examples:
+- `socketforwarder.tcp.group.my-tcp-group-1.receiver.port=11111`
+- `socketforwarder.udp.group.my-udp-group-1.receiver.port=22222`
+
+---
+
+## {tcp-or-udp-group-pattern}.receiver.preconfig_addresses
+
+*This property is optional. If not configured no preconfigured addresses will be setup during application start up.*
+
+Specifies a comma separated list of "hostname:port," for the addresses that should be preconfigured and registered as receivers for this group on application start up.
+
+Examples:
+- `socketforwarder.tcp.group.my-tcp-group-1.receiver.port=localhost:65432,localhost:44321`
+- `socketforwarder.udp.group.my-udp-group-1.receiver.port=localhost:54321,localhost:11234`
+
+---
+
+# Example Configuration
+
+An example configuration is outlined below, it creates the following configuration:
+
+- TCP group with name `tcp-group-1`, which listens for new senders on port `11111` and new receivers on port `11112`.
+- TCP group with name `tcp-group-2`, which listens for new senders on port `11113` and new receivers on port `11114`.
+- UDP group with name `udp-group-1`, which listens for new senders on port `22222` and new receivers on port `22223`.
+- UDP group with name `udp-group-2`, which listens for new senders on port `22224` and new receivers on port `22225`.
+- It also configures the internal sockets to bind to the `ipv6` interface.
+
+E.g. Docker compose:
+
+```
+services:
+  forwarder:
+    image: kilemon/socket-forwarder:latest
+    environment:
+      - socketforwarder.tcp.group.tcp-group-1.sender.port=11111
+      - socketforwarder.tcp.group.tcp-group-1.receiver.port=11112
+      - socketforwarder.tcp.group.tcp-group-2.sender.port=11113
+      - socketforwarder.tcp.group.tcp-group-2.receiver.port=11114
+      - socketforwarder.udp.group.udp-group-1.sender.port=22222
+      - socketforwarder.udp.group.udp-group-1.receiver.port=22223
+      - socketforwarder.udp.group.udp-group-2.sender.port=22224
+      - socketforwarder.udp.group.udp-group-2.receiver.port=22225
+      - socketforwarder.ip_version=ipv6
+```
